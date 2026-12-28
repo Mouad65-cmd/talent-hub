@@ -1,0 +1,157 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: talenthub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-talenthub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talenthub_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-talenthub}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talenthub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: talenthub-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  s3:
+    image: chrislusf/seaweedfs:latest
+    container_name: talenthub-s3
+    restart: unless-stopped
+    command: "server -s3 -s3.port=9000 -dir=/data"
+    ports:
+      - "9000:9000"
+    volumes:
+      - s3data:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: talenthub-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-talenthub_meili_master_key}
+      MEILI_ENV: development
+    ports:
+      - "7700:7700"
+    volumes:
+      - meilidata:/meili_data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: talenthub-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: talenthub-laravel-api
+    restart: unless-stopped
+    ports:
+      - "3001:8000"
+    volumes:
+      - ./backend/app:/var/www/html/app
+      - ./backend/bootstrap:/var/www/html/bootstrap
+      - ./backend/config:/var/www/html/config
+      - ./backend/database:/var/www/html/database
+      - ./backend/public:/var/www/html/public
+      - ./backend/resources:/var/www/html/resources
+      - ./backend/routes:/var/www/html/routes
+      - ./backend/storage:/var/www/html/storage
+      - ./backend/tests:/var/www/html/tests
+      - ./backend/phpunit.xml:/var/www/html/phpunit.xml
+      - ./backend/.env:/var/www/html/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PHP_CLI_SERVER_WORKERS: "4"
+      APP_URL: http://localhost:3001
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-talenthub}
+      DB_USERNAME: ${POSTGRES_USER:-talenthub}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-talenthub_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM_ADDRESS: noreply@talenthub.local
+      MAIL_FROM_NAME: TalentHub
+      FILESYSTEM_DISK: s3
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-talenthub_minio}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-talenthub_minio_secret}
+      AWS_DEFAULT_REGION: ${S3_REGION:-eu-west-1}
+      AWS_BUCKET: ${S3_BUCKET:-talenthub-uploads}
+      AWS_ENDPOINT: http://s3:9000
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      S3_ENDPOINT: http://s3:9000
+      MEILISEARCH_URL: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-talenthub_meili_master_key}
+
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: talenthub-scheduler
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - ./backend/app:/var/www/html/app
+      - ./backend/bootstrap:/var/www/html/bootstrap
+      - ./backend/config:/var/www/html/config
+      - ./backend/database:/var/www/html/database
+      - ./backend/resources:/var/www/html/resources
+      - ./backend/routes:/var/www/html/routes
+      - ./backend/storage:/var/www/html/storage
+      - ./backend/.env:/var/www/html/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_URL: http://localhost:3001
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-talenthub}
+      DB_USERNAME: ${POSTGRES_USER:-talenthub}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-talenthub_secret}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_FROM_ADDRESS: noreply@talenthub.local
+      MAIL_FROM_NAME: TalentHub
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
+  meilidata:

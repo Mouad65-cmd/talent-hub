@@ -1,0 +1,17 @@
+{
+  "name": "talenthub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TalentHub - Plateforme de recrutement multi-entreprises",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "docker compose up -d backend",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=frontend run build",
+    "test": "docker compose exec backend php artisan test && npm --workspace=frontend run test",
+    "db:push": "docker compose exec backend php artisan migrate",
+    "db:seed": "docker compose exec backend php artisan db:seed"
+  }
+}

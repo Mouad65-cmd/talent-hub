@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds & caches
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Uploads & test artifacts
+uploads/
+backend/uploads/
+playwright-report/
+frontend/playwright-report/
+test-results/
+frontend/test-results/
+coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
