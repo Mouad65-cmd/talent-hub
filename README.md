@@ -18,6 +18,16 @@ npm.cmd --workspace=frontend run dev
 - Meilisearch : http://localhost:7700
 - SeaweedFS S3 : http://localhost:9000
 
+## Comptes de connexion (Démonstration)
+Mot de passe commun pour tous les comptes ci-dessous : `TalentHub2026!`
+
+| Rôle | Entreprise (Tenant) | Nom | Email | Mot de passe |
+| :--- | :--- | :--- | :--- | :--- |
+| `RECRUITER` | Acme Tech | Camille Laurent | `recruiter@acmetech.fr` | `TalentHub2026!` |
+| `MANAGER` | Acme Tech | Karim Benali | `manager@acmetech.fr` | `TalentHub2026!` |
+| `TENANT_ADMIN` | Acme Tech | Sophie Martin | `admin@acmetech.fr` | `TalentHub2026!` |
+| `RECRUITER` | Beta Corp (isolé) | Luc Moreau | `recruiter@betacorp.fr` | `TalentHub2026!` |
+
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
 - [Modèle de scoring](docs/SCORING_MODEL.md)
